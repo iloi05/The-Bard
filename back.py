@@ -10,7 +10,9 @@ app = Flask(__name__)
 HEADERS = {
     "User-Agent": "TheBardApp/1.0 ( iloi05@csu.fullerton.edu)"
 }
+# how many artists are displayed per page
 PG_SIZE = 24
+# for filter
 GENRES = ["rock", "pop", "jazz", "hip hop", "country", "electronic", "classical", "r&b", "metal", "folk"]
 TYPES = {"person": "Solo artist", "group": "Band / group", "orchestra": "Orchestra", "choir": "Choir"}
 ROLES = {"composer": "Composer", "singer-songwriter": "Singer-songwriter", "rapper": "Rapper", "dj": "DJ"}
@@ -21,7 +23,7 @@ DEFAULT_GENRES = '(tag:rock OR tag:pop OR tag:jazz OR tag:"hip hop" OR tag:count
 def lucene_escape(text):
     return text.replace("\\", "\\\\").replace('"', '\\"')
 
-# builds MusicBrainz Lucene query by joining clauses with AND
+# builds MusicBrainz Lucene query from whitelisted filters
 def build_query(search_term, genre, artist_type, role):
     parts = []
     if search_term:
@@ -36,12 +38,15 @@ def build_query(search_term, genre, artist_type, role):
         parts.append(f'tag:"{genre}"')
     if role in ROLES:
         parts.append(f'tag:"{role}"')
-
+    # fall back to MUSICIAN_TYPES / DEFAULT_GENRES when filters = missing
     if not (search_term or genre or role):
         parts.append(DEFAULT_GENRES)
+    # optional escaped artist name, joined with AND
     return " AND ".join(parts)
 
+# lets only 1 thread at a time read & update timestamp
 _mb_lock = threading.Lock()
+# this is the timestamp, holds time of most recent MusicBrainz request as time.monotonic() reading
 _mb_last_call = 0.0
 
 # enforces MusicBrainz's limit of one request/sec

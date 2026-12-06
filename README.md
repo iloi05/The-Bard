@@ -3,5 +3,47 @@
 ## Purpose of The Bard
 The purpose of the project is to create a website using HTML, CSS, Javascript, and DOM API that will allow its users to discover music artists, learn about them, and favorite them.
 
-## How to use the website
-Because this project is not yet completed, if the user is using VScode to view these files, they will need to load the text editor up. The user will then have to clone the repository, and open up the files. They must make sure they have the extension "Live Server" installed and enabled. After confirming that the extension is installed and enabled, the user will then have to navigate to the home.html file. In the bottom right corner of the Vs Code text editor, there will be a button that says "Go Live". They will have to click it to allow a pop up to appear that says "Open in browser" which they will then have to click. That button will open up a tab in their browser that shows all the files in this project, to get to the website, the user will have to select "home.html". That will take them to the home page of the website where they can navigate to all other pages we have set up.
+## Installation Guide
+To use the website follow these instructions:
+1. Open your terminal and clone the repository
+2. Navigate to the project using `cd path/to/your/project`
+3. Install Python
+   - If you are using a MacOS terminal use:
+     - `brew install python`
+   - If using Linux:
+     - `sudo apt update
+sudo apt install python3 python3-pip`
+   - If Windows:
+     - `winget install Python.Python.3.14`
+5. Create your virtual environment
+   - MacOS & Linux:
+     - `python3 -m venv .venv`
+  - Windows:
+    - `python -m venv .venv` or `py -m venv .venv`
+6. Activate your virtual environment
+  - MacOS & Linux:
+    - `source .venv/bin/activate`
+  - Windows (Command Prompt):
+    - `.venv\Scripts\activate.bat`
+  - Windows (PowerShell):
+    - `.venv\Scripts\Activate.ps1`
+7. Install what is in the requirements.txt file
+  -  `pip install -r requirements.txt`
+8. Run Flask API
+  - `flask --app back run`
+9. Open up the website
+  - After running flask, the terminal should give you a link at `http://127.0.0.1:5000`
+    - If you are doing this through Visual Studio Code, there should be a notification that pops up in the bottom right corner of the text editor that asks if you want to open the website in your brower (click the blue button)
+  - Copy and paste the link into your browser, the link should take you to the home page of the website
+
+## Technologies used
+- Visual Studio Code
+- Flask API
+- Jinja2
+- Werkzeug
+
+## Languages used
+- Python
+- HTML
+- CSS
+- JavaScript

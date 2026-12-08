@@ -256,7 +256,7 @@
                 return saved ? JSON.parse(saved) : [];
             }
             // reads artist's id, name and image from button's data-* attributes
-            // removes artist from list if already favorited, otherwise adds them then saves and refresshes buttons
+            // removes artist from list if already favorited, otherwise adds them then saves and refreshes buttons
             function toggleFavorite(button) {
                 let favorites = getFavorites();
                 const id = button.getAttribute("data-artist-id");
@@ -287,7 +287,7 @@
                     }
                 });
             }
-            // runds updateFavoriteButtons() once page loads so saved favoites show as full hearts
+            // runs updateFavoriteButtons() once page loads so saved favorites show as full hearts
             window.onload = function() {
                 updateFavoriteButtons();
             }
@@ -336,7 +336,7 @@
                 Filter {% set active = [filters.genre, filters.type, filters.role, filters.sort]|select|list|length %}{% if active %} ({{ active }}){% endif %}
             </button>
             <!--submit by GET to explore_page, hidden q field preserves current search term
-            Genre, Type, Role, and Sort selects = filled from genres, types, and roles
+            Genre, Type, and ROLE = filled from genres, types, and roles (SORT select is hardcoded)
             selected marks current choice-->
             <form method="get" action="{{ url_for('explore_page') }}" class="filter-panel" id="filter-panel">
                 <input type="hidden" name="q" value="{{ search_term }}">
@@ -387,7 +387,7 @@
         <!-- displaying artists-->
         <!--template renders image with placeholder fallback using for loop
         heart button carrying data-* attributes favorites script reads, name, and country & type
-        if there's no artist than an error message or "No artists found" message will be displayed-->
+        if there's no artist then an error message or "No artists found" message will be displayed-->
         <div class="container" id="artists-container">
             {% for artist in artists %}
             <div class="artist-box" id="artist-{{ artist.id }}">

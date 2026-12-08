@@ -12,18 +12,20 @@ HEADERS = {
 }
 # how many artists are displayed per page
 PG_SIZE = 24
-# for filter
+# options for Explore page filters; also used as whitelists in build_query()
+# Genres: list of genre tags
+# Types / Roles: {MusicBrains val: label shown in dropdown}
 GENRES = ["rock", "pop", "jazz", "hip hop", "country", "electronic", "classical", "r&b", "metal", "folk"]
 TYPES = {"person": "Solo artist", "group": "Band / group", "orchestra": "Orchestra", "choir": "Choir"}
 ROLES = {"composer": "Composer", "singer-songwriter": "Singer-songwriter", "rapper": "Rapper", "dj": "DJ"}
 MUSICIAN_TYPES = "(type:person OR type:group OR type:orchestra OR type:choir)"
 DEFAULT_GENRES = '(tag:rock OR tag:pop OR tag:jazz OR tag:"hip hop" OR tag:country OR tag:electronic)'
 
-# excapes backslashes and double quotes so user input can't break out of quoted Lucene search string
+# escapes backslashes and double quotes so user input can't break out of quoted Lucene search string
 def lucene_escape(text):
     return text.replace("\\", "\\\\").replace('"', '\\"')
 
-# builds MusicBrainz Lucene query from whitelisted filters
+# builds MusicBrainz Lucene query from whitelisted filters except for serach term which is escaped
 def build_query(search_term, genre, artist_type, role):
     parts = []
     if search_term:
@@ -31,6 +33,7 @@ def build_query(search_term, genre, artist_type, role):
 
     if artist_type in TYPES:
         parts.append(f"type:{artist_type}")
+    # fall back to MUSICIAN_TYPES
     else:
         parts.append(MUSICIAN_TYPES)
 
@@ -38,10 +41,10 @@ def build_query(search_term, genre, artist_type, role):
         parts.append(f'tag:"{genre}"')
     if role in ROLES:
         parts.append(f'tag:"{role}"')
-    # fall back to MUSICIAN_TYPES / DEFAULT_GENRES when filters = missing
+    # DEFAULT_GENRES when filters = missing
     if not (search_term or genre or role):
         parts.append(DEFAULT_GENRES)
-    # optional escaped artist name, joined with AND
+    # optional escaped artist name joined with AND
     return " AND ".join(parts)
 
 # lets only 1 thread at a time read & update timestamp
@@ -60,7 +63,7 @@ def _rate_limit_musicbrainz():
         _mb_last_call = time.monotonic()
 
 # calls MusicBrainz artist search, applies rate limit first
-# raises HTTP erros and returns (artists, total_count)
+# raises HTTP errors and returns (artists, total_count)
 def search_artists(query, offset=0, limit=PG_SIZE):
     _rate_limit_musicbrainz()
     response = requests.get(
@@ -120,7 +123,7 @@ def explore_page():
     has_next = False
     try:
         if sort in ("az", "za"):
-            # fetch 1st 100 resutls, sorts in Python & slices out current page
+            # fetch 1st 100 results, sorts in Python & slices out current page
             batch, _ = search_artists(query, 0, limit=SORT_BATCH)
             batch.sort(key=lambda a: a["name"].lower(), reverse=(sort == "za"))
             tot = len(batch)
@@ -139,9 +142,9 @@ def explore_page():
     # offset past end, redirect to last valid page
     if not artists and offset > 0 and tot > 0:
         last_offset = ((tot - 1) // PG_SIZE) * PG_SIZE
-        # fretch images for page's artists, 3 at a time & attaches them
         return redirect(url_for("explore_page", offset=last_offset, q=search_term, genre=genre, type=artist_type, role=role, sort=sort))
 
+    # fetch images for page's artists, 3 at a time & attaches them
     with ThreadPoolExecutor(max_workers=3) as pool:
         images = list(pool.map(get_artist_image, [a["name"] for a in artists]))
     for artist, image in zip(artists, images):
@@ -157,11 +160,13 @@ _suggest_cache = {}
 def search():
     term = request.args.get("q", "").strip()
     if len(term) < 2:
-        return jsonify([]) # for terms under 2 characters and searches repeat searches from _suggest_cache
+        # return empty list for terms under 2 characters
+        return jsonify([]) 
     key = term.lower()
+    # serve repeat searches from the cache
     if key in _suggest_cache:
         return jsonify(_suggest_cache[key])
-    # builts query matching exact phrase or prefix match on last word, restricted to musician types
+    # built query matching exact phrase or prefix match on last word, restricted to musician types
     parts = [f'artist:"{lucene_escape(term)}"^2']
     last_word = re.sub(r"\W", "", term.split()[-1])
     if last_word:
@@ -179,7 +184,7 @@ def search():
         "name": a["name"],
         "disambiguation": a.get("disambiguation", ""),
         "country": a.get("country", ""),
-    } for a in artists[:8]] # return first 8 results
+    } for a in artists[:8]] # return first 8 results (query gets 24)
     _suggest_cache[key] = results
     return jsonify(results)
 

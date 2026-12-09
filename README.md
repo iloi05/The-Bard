@@ -93,7 +93,29 @@ sudo apt install python3 python3-pip`
  - Key Decisions, Trade-offs & Risks
    - MusicBrainz API was used so that we could access every artist name and information possible without having to hard code it ourselves. The trade-off with this is that the artist information is limited to only their place of origin, name, and what kind of artist they are, it is not as detailed as biographies seen in a Spotify artist's bio.
    - theAudioDb API was used to access and link every artist's image to their name without having to look for images and add them ourselves. The trade-off with this is that the API gets busy sometimes which causes the user to have to refresh the page to see the artists that are displayed.
-
+   - Sorting is partial:
+     - For A to Z and Z to A filtering, the code fetches the first 100 results and sorts those in Python. These sorted pages only cover the top 100 relevant matches, not all artists are covered
+     - MusicBrainz API can't sort by name on the server side (this is an API limitation)
+  - Image loading blocks page rendering
+    - Each explore page makes up to twenty four calls to TheAudioDB (this is three at a time, five second timeout each) before returning any HTML
+    - If an image is cold cached, this makes the page load slow, and a slow API makes them very slow
+  - Image matching
+    - Images are only matched to an artist by name only
+    - `search.php?s=<name>` returns whichever artist TheAudioDB matches first
+    - Artists with common duplicate names can get the wrong picture
+  - Autocomplete over-fetches. `search_artists(query) uses default limit=PG_SIZE` (default page size is twenty four artists) but only `[:8]` is used
+  - Shared rate-limit queue
+    - Autocomplete and explore requests share the same one-per-second limiter. When a user types while the page loads, they can see delays sinve each call waits its turn
+  - Unbounded in-memory caches
+    - `_image_cache` and `_suggest_cache` have no size limit or expiry
+    - Anyone can fill the search bar with arbitrary search terms
+    - Checked data never refreshes
+  - Default browse view is unstable
+    - Without filters, the query is just musician types and siz genre tags
+    - Without search term, MusicBranz relevance scores is mostly ties, so "featured" ordering may be random
+  - Narrow exception handling
+    - Only `RequestException` is caught around calls to MusicBrainz
+    - if the response is valid JSON, but is missing "artists" or "count", then `data["artists"]` raises a `KeyError` and returns 500
 ## Documentation
 - GitHub location of code:
    - Front-end files are located in the folder named `templates`.
